@@ -14,12 +14,14 @@ WINDOW_DAYS = 30
 CITIES = set("""navi-mumbai greater-noida new-delhi gurgaon gurugram noida delhi mumbai pune bangalore bengaluru hyderabad chennai kolkata ahmedabad
 jaipur lucknow chandigarh indore bhopal nagpur coimbatore kochi surat vadodara faridabad ghaziabad thane visakhapatnam patna ludhiana kanpur nashik
 mysore mangalore thiruvananthapuram bhubaneswar ranchi dehradun raipur guwahati vijayawada madurai jodhpur udaipur agra amritsar vapi rajkot
-pimpri-chinchwad kolhapur aurangabad jamshedpur goa panaji chhatrapati-sambhajinagar nanded ahmednagar durgapur howrah haldia alibag dombivli vasai virar kalyan hosur salem trichy tiruchirappalli secunderabad remote hybrid work-from-home""".split())
+pimpri-chinchwad kolhapur aurangabad jamshedpur goa panaji chhatrapati-sambhajinagar nanded ahmednagar durgapur howrah haldia alibag dombivli vasai virar kalyan hosur salem trichy tiruchirappalli secunderabad remote hybrid work-from-home
+ernakulam varanasi erode jalandhar panipat gandhinagar gwalior calicut cuttack mohali thrissur siliguri karnal mundra trivandrum tuni jamnagar kota jabalpur meerut itanagar jammu hubli shirpur sriperumbudur bhavnagar patiala kakinada kottayam ajmer baddi srinagar guntur sanand dahej rajahmundry
+australia canada singapore dubai uae uk germany""".split())
 ENDONLY = {"remote", "hybrid", "work-from-home"}
-ALIAS = {"bangalore": "bengaluru", "gurgaon": "gurugram", "new-delhi": "delhi", "secunderabad": "hyderabad", "navi-mumbai": "mumbai", "pimpri-chinchwad": "pune"}
+ALIAS = {"bangalore": "bengaluru", "gurgaon": "gurugram", "new-delhi": "delhi", "secunderabad": "hyderabad", "navi-mumbai": "mumbai", "calicut": "kozhikode", "trivandrum": "thiruvananthapuram", "ernakulam": "kochi", "pimpri-chinchwad": "pune"}
 STOP = set("in for the and of with to at hiring urgent opening openings required vacancy upto k hand lpa mnc top a an or on by from job jobs pvt ltd private limited llp inc corp co india".split())
 IDRE = re.compile(r"^(?P<body>.+)-(?P<id>\d{6,})$")
-TAILW = ("all", "areas", "area", "india", "telangana", "karnataka", "maharashtra", "haryana", "tamil", "nadu", "gujarat", "uttar", "pradesh", "west", "bengal", "kerala", "rajasthan", "delhi-ncr", "ncr")
+TAILW = ("all", "areas", "area", "telangana", "karnataka", "maharashtra", "haryana", "tamil", "nadu", "gujarat", "uttar", "pradesh", "west", "bengal", "kerala", "rajasthan", "delhi-ncr", "ncr")
 
 def parse(loc, lastmod, fallback):
     if "/job/" not in loc: return None
@@ -31,6 +33,7 @@ def parse(loc, lastmod, fallback):
     except ValueError:
         d = fallback
     toks = m["body"].split("-"); city = None; j = len(toks)
+    if toks[-1] == "india" and len(toks) > 2: city = "all-india"; toks.pop(); j -= 1
     while j > 1 and toks[j - 1] in TAILW: j -= 1
     while j > 1:
         for k in (2, 1):
@@ -46,6 +49,8 @@ GENERIC = set("""solutions solution technologies technology consultancy consulta
 enterprises enterprise industries industry infotech software global international placement placements recruitment recruiters hr human resources manpower staffing agency associates
 and the co corp corporation company inc llp lab labs digital tech info infosystems network networks education institute school college hospital bank finance financial foundation trust
 solutions services pvt ltd opc""".split())
+
+LEGAL = {"india", "limited", "ltd", "pvt", "private", "llp", "inc", "opc"}
 
 def infer_companies(rows):
     """Foundit slugs are title-company-city with no separator. A company repeats across many listings
@@ -66,6 +71,7 @@ def infer_companies(rows):
         while k < min(6, len(head)) and cnt[tuple(head[-k - 1:])] >= 0.6 * cnt[tuple(head[-k:])] and cnt[tuple(head[-k - 1:])] >= 3: k += 1
         co = head[-k:] + tail
         if len(head) - k < 1 and len(r["words"]) > 1: continue
+        while len(co) > 1 and co[-1] in LEGAL: co.pop()
         r["words"] = head[:-k]; r["co"] = " ".join(co)
 
 def fetch(url, tries=3):
