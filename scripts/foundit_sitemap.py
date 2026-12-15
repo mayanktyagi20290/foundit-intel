@@ -50,6 +50,7 @@ enterprises enterprise industries industry infotech software global internationa
 and the co corp corporation company inc llp lab labs digital tech info infosystems network networks education institute school college hospital bank finance financial foundation trust
 solutions services pvt ltd opc""".split())
 
+FRESH = {"intern", "interns", "internship", "trainee", "trainees", "fresher", "freshers", "graduate", "graduates", "apprentice", "apprenticeship", "entry", "junior", "jr"}
 LEGAL = {"india", "limited", "ltd", "pvt", "private", "llp", "inc", "opc"}
 
 def infer_companies(rows):
@@ -172,6 +173,9 @@ def main():
             if r and r["slug"] not in seen: seen.add(r["slug"]); rows.append(r); n += 1
         print(u.rsplit("/", 1)[-1], n); time.sleep(2)
     infer_companies(rows)
+    total_all = len(rows)
+    rows = [r for r in rows if FRESH & set(r["words"])]  # Foundit URLs have no experience, so keep fresher/intern-type titles
+    print("kept fresher-type titles:", len(rows), "of", total_all)
     os.makedirs("out", exist_ok=True)
     with gzip.open("out/foundit_all_listings.csv.gz", "wt", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["posted", "city", "company", "title", "url"])
